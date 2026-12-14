@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/check.js": {
+      "maxDuration": 30,
+      "includeFiles": "node_modules/@tensorflow/tfjs-backend-wasm/dist/*.wasm"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api" },
+    { "source": "/check", "destination": "/api/check" }
+  ]
+}

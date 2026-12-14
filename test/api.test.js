@@ -1,0 +1,74 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const http = require("node:http");
+const sharp = require("sharp");
+const check = require("../api/check");
+const { verdict } = require("../lib/detector");
+
+const KEY = "test-key-0123456789abcdef";
+
+async function call(body, headers = {}, method = "POST") {
+  const server = http.createServer(check);
+  await new Promise((resolve) => server.listen(0, resolve));
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/`, {
+      method,
+      headers: { "content-type": "application/octet-stream", ...headers },
+      body: method === "POST" ? body : undefined,
+    });
+    return [response.status, await response.json()];
+  } finally {
+    server.close();
+  }
+}
+
+const picture = (format) =>
+  sharp({ create: { width: 320, height: 240, channels: 3, background: "#3a7bd5" } })[format]().toBuffer();
+
+test("stays closed until a key is configured", async () => {
+  delete process.env.API_KEY;
+  assert.equal((await call("x", { "x-api-key": "" }))[0], 503);
+});
+
+test("rejects a wrong key and other methods", async () => {
+  process.env.API_KEY = KEY;
+  assert.equal((await call("x"))[0], 401);
+  assert.equal((await call("x", { "x-api-key": "nope" }))[0], 401);
+  assert.equal((await call(null, {}, "GET"))[0], 405);
+});
+
+test("rejects empty, broken and oversized uploads", async () => {
+  process.env.API_KEY = KEY;
+  const auth = { "x-api-key": KEY };
+  assert.equal((await call("", auth))[0], 400);
+  assert.equal((await call("this is not an image", auth))[0], 400);
+  assert.equal((await call(Buffer.alloc(4 * 1024 * 1024 + 1), auth))[0], 413);
+});
+
+test("scores plain pictures as safe in jpeg, png, webp and gif", async () => {
+  process.env.API_KEY = KEY;
+  for (const format of ["jpeg", "png", "webp", "gif"]) {
+    const [status, result] = await call(await picture(format), { authorization: `Bearer ${KEY}` });
+    assert.equal(status, 200, format);
+    assert.equal(result.nsfw, false, format);
+    assert.deepEqual(Object.keys(result.scores).sort(), ["drawing", "hentai", "neutral", "porn", "sexy"]);
+  }
+});
+
+test("accepts a multipart upload", async () => {
+  process.env.API_KEY = KEY;
+  const form = new FormData();
+  form.set("file", new Blob([await picture("jpeg")]), "a.jpg");
+  const request = new Response(form);
+  const [status] = await call(Buffer.from(await request.arrayBuffer()), {
+    "x-api-key": KEY,
+    "content-type": request.headers.get("content-type"),
+  });
+  assert.equal(status, 200);
+});
+
+test("blocks on porn plus hentai, not on sexy alone", () => {
+  const base = { drawing: 0, hentai: 0, neutral: 0, porn: 0, sexy: 0 };
+  assert.equal(verdict({ ...base, porn: 0.5, hentai: 0.3, neutral: 0.2 }, 0.7).nsfw, true);
+  assert.equal(verdict({ ...base, sexy: 0.99, neutral: 0.01 }, 0.7).nsfw, false);
+});
