@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const http = require("node:http");
+const { PassThrough } = require("node:stream");
 const sharp = require("sharp");
 const check = require("../api/check");
 const { verdict } = require("../lib/detector");
@@ -63,6 +64,25 @@ test("accepts a multipart upload", async () => {
   const [status] = await call(Buffer.from(await request.arrayBuffer()), {
     "x-api-key": KEY,
     "content-type": request.headers.get("content-type"),
+  });
+  assert.equal(status, 200);
+});
+
+test("reads a body that is replayed only to data and end listeners", async () => {
+  process.env.API_KEY = KEY;
+  const image = await picture("png");
+  const replay = new PassThrough();
+  const req = new PassThrough(); // already drained, like a request on Vercel
+  req.resume();
+  req.end();
+  const on = req.on.bind(req);
+  req.on = (name, listener) => (name === "data" || name === "end" ? (replay.on(name, listener), req) : on(name, listener));
+  Object.assign(req, { method: "POST", headers: { "x-api-key": KEY, "content-type": "image/png" } });
+  replay.end(image);
+
+  const status = await new Promise((resolve) => {
+    const res = { setHeader() {}, end() { resolve(this.statusCode); } };
+    check(req, res);
   });
   assert.equal(status, 200);
 });

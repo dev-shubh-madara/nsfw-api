@@ -2,7 +2,7 @@
   "name": "nsfw-api",
   "version": "1.0.0",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": { "node": "22.x" },
   "scripts": { "test": "node --test" },
   "dependencies": {
     "@tensorflow/tfjs": "^4.22.0",

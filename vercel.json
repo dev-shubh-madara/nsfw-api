@@ -1,9 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "public",
   "functions": {
     "api/check.js": {
       "maxDuration": 30,
-      "includeFiles": "node_modules/@tensorflow/tfjs-backend-wasm/dist/*.wasm"
+      "includeFiles": "node_modules/{@tensorflow/tfjs-backend-wasm/dist/*.wasm,nsfwjs/dist/models/package.json,nsfwjs/dist/models/mobilenet_v2_mid/*}"
     }
   },
   "rewrites": [
