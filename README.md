@@ -14,6 +14,16 @@ Without `API_KEY` the check endpoint refuses every request. Never commit the key
 
 ## Use
 
+## Keys for other people
+
+Open the API address in a browser and press **Get my key**, or run `curl -X POST https://YOUR-PROJECT.vercel.app/keys`. Each person gets their own key and uses it as `x-api-key`. Your own `API_KEY` keeps working as the owner key.
+
+- Nothing is stored. Keys are signed with your `API_KEY`.
+- To stop one key, add its id (shown when it was made) to `REVOKED_KEYS`, separated by commas, and redeploy.
+- `ALLOW_SIGNUP=off` closes new keys. Existing ones keep working.
+- Changing `API_KEY` ends every key at once.
+- There is no per key usage limit. Everyone shares the Vercel free quota, so close signup or revoke a key if it is abused.
+
 `GET /` tells you whether the key is configured.
 
 `POST /check` with the image as the body (JPEG, PNG, WebP or GIF, up to 4 MB):

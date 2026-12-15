@@ -9,7 +9,17 @@
     }
   },
   "rewrites": [
-    { "source": "/", "destination": "/api" },
-    { "source": "/check", "destination": "/api/check" }
+    {
+      "source": "/",
+      "destination": "/api"
+    },
+    {
+      "source": "/check",
+      "destination": "/api/check"
+    },
+    {
+      "source": "/keys",
+      "destination": "/api/keys"
+    }
   ]
 }
